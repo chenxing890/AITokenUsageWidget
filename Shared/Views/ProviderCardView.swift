@@ -150,6 +150,11 @@ struct ProviderCardView: View {
                 Text(window.shortTitle)
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 1)
+                if window.title == "本月总额", let health = window.healthLinePercent {
+                    Text("\(Int(health.rounded()))%")
+                        .monospacedDigit()
+                        .foregroundStyle(.green)
+                }
                 if let percent = window.usedPercent {
                     Text("\(Int(percent.rounded()))%")
                         .monospacedDigit()
@@ -180,7 +185,7 @@ struct ProviderCardView: View {
                     .frame(width: max(2, geo.size.width * min(max(percent, 0) / 100, 1)))
                 if let healthLine {
                     Capsule()
-                        .fill(Color.gray.opacity(0.75))
+                        .fill(Color.primary.opacity(0.6))
                         .frame(width: 1.5, height: 2)
                         .offset(x: max(0, geo.size.width * healthLine / 100 - 0.75))
                 }
@@ -213,6 +218,12 @@ struct ProviderCardView: View {
                     Text(text)
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
+                }
+                if window.title == "本月总额", let health = window.healthLinePercent {
+                    Text("\(Int(health.rounded()))%")
+                        .font(.caption2)
+                        .monospacedDigit()
+                        .foregroundStyle(.green)
                 }
                 if let percent = window.usedPercent {
                     Text("\(Int(percent.rounded()))%")
@@ -254,7 +265,7 @@ struct ProviderCardView: View {
                 if let healthLine {
                     // 健康配额线：随时间推进的刻度线，用量超过它即超前消耗
                     Capsule()
-                        .fill(Color.gray.opacity(0.75))
+                        .fill(Color.primary.opacity(0.6))
                         .frame(width: 1.5, height: 4)
                         .offset(x: max(0, geo.size.width * healthLine / 100 - 0.75))
                 }
@@ -263,10 +274,10 @@ struct ProviderCardView: View {
         .frame(height: 4)
     }
 
-    /// 距重置剩余天数（向上取整：不足 1 天算 1 天）
+    /// 距重置剩余天数（向上取整：不足 1 天算 1 天），带括号与后面的倒计时区分
     private func remainingDaysText(_ reset: Date) -> String {
         let days = max(0, Int(ceil(reset.timeIntervalSinceNow / 86400)))
-        return "\(days)天"
+        return "(\(days)天)"
     }
 
     private func levelColor(_ percent: Double) -> Color {
