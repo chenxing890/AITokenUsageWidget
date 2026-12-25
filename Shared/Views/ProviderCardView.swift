@@ -153,7 +153,7 @@ struct ProviderCardView: View {
                 if window.title == "本月总额", let health = window.healthLinePercent {
                     Text("(\(Int(health.rounded()))%)")
                         .monospacedDigit()
-                        .foregroundStyle(.green)
+                        .foregroundStyle(Self.healthyGreen)
                 }
                 if let percent = window.usedPercent {
                     Text("\(Int(percent.rounded()))%")
@@ -223,7 +223,7 @@ struct ProviderCardView: View {
                     Text("(\(Int(health.rounded()))%)")
                         .font(.caption2)
                         .monospacedDigit()
-                        .foregroundStyle(.green)
+                        .foregroundStyle(Self.healthyGreen)
                 }
                 if let percent = window.usedPercent {
                     Text("\(Int(percent.rounded()))%")
@@ -280,11 +280,14 @@ struct ProviderCardView: View {
         return "(\(days)天)"
     }
 
+    /// 进度条绿色与健康刻度百分比共用同一颜色值（比系统 .green 略深，小字号下更清晰）
+    private static let healthyGreen = Color(red: 0.13, green: 0.64, blue: 0.30)
+
     private func levelColor(_ percent: Double) -> Color {
         switch percent {
         case 80...: return .red
         case 50..<80: return .orange
-        default: return .green
+        default: return Self.healthyGreen
         }
     }
 }
