@@ -22,7 +22,7 @@ enum ProviderKind: String, Codable, CaseIterable, Identifiable {
     var subtitle: String {
         switch self {
         case .deepseek: return "账户余额监控"
-        case .kimi: return "5 小时 · 7 天 · 月度额度"
+        case .kimi: return "5 小时 · 月度总额"
         case .glm: return "5 小时 · 7 天 · 月度工具"
         }
     }

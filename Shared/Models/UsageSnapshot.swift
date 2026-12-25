@@ -90,8 +90,6 @@ extension ProviderUsage {
                 windows: [
                     UsageWindow(title: "5 小时", usedPercent: 42, usedText: nil,
                                 resetTime: Date().addingTimeInterval(2 * 3600)),
-                    UsageWindow(title: "7 天", usedPercent: 68, usedText: nil,
-                                resetTime: Date().addingTimeInterval(3 * 86400)),
                     UsageWindow(title: "本月总额", usedPercent: 35, usedText: nil,
                                 resetTime: Date().addingTimeInterval(12 * 86400)),
                 ], fetchedAt: Date()

@@ -223,6 +223,11 @@ struct ProviderCardView: View {
                     HStack(spacing: 2) {
                         Image(systemName: "clock.arrow.circlepath")
                             .font(.system(size: 8))
+                        // 月度窗口同时显示剩余天数 + 精确重置倒计时
+                        if window.title == "本月总额" {
+                            Text(remainingDaysText(reset))
+                                .monospacedDigit()
+                        }
                         Text(reset, style: .timer)
                             .monospacedDigit()
                     }
@@ -258,6 +263,12 @@ struct ProviderCardView: View {
         .frame(height: 4)
     }
 
+    /// 距重置剩余天数（向上取整：不足 1 天算 1 天）
+    private func remainingDaysText(_ reset: Date) -> String {
+        let days = max(0, Int(ceil(reset.timeIntervalSinceNow / 86400)))
+        return "\(days)天"
+    }
+
     private func levelColor(_ percent: Double) -> Color {
         switch percent {
         case 80...: return .red
@@ -280,21 +291,39 @@ extension UsageWindow {
     }
 }
 
-/// 7 天窗口的「健康配额线」：7 天额度按天均摊，健康节奏是每天用掉总额的 1/7。
-/// 线按「当天目标配额」定位：窗口起点 = 重置时间 − 7 天，当前处于第几天 day = floor(已过天数) + 1，
-/// 位置 = day/7（第 1 天 14.28%、第 2 天 28.57% … 第 6 天 85.71%），窗口期内始终有线；
-/// 第 7 天（最后一天）封顶 85.71%，不画到 100%（进度条末端无意义）。当前用量超过该线，
-/// 即意味着超前消耗、挤占后续份额。
+/// 用量窗口的「健康配额线」：额度按天均摊，健康节奏是每天用掉总额的 1/N。
+/// 线按「当天目标配额」定位，当前用量超过该线即意味着超前消耗、挤占后续份额。
+/// - 「7 天」：窗口起点 = 重置时间 − 7 天，总天数 = 7；第 day 天目标 = day/7，
+///   最后一天封顶第 6 天（6/7 = 85.71%），不画到 100%。
+/// - 「本月总额」：窗口起点 = 重置时间往前推 1 个月（各账号月度周期不同，如 12-20 → 01-20），
+///   总天数 totalDays 为该周期的自然天数（28~31）；第 day 天目标 = day/totalDays，
+///   最后一天封顶 (totalDays−1)/totalDays（如 31 天 → 30/31 = 96.77%），不画到 100%。
+/// 两个窗口统一公式：day = floor(已过天数) + 1，位置 = min(day, totalDays − 1) / totalDays × 100；
+/// 尚未进入窗口（已过天数 ≤ 0）不画线。
 extension UsageWindow {
     private static let dayInterval: TimeInterval = 24 * 3600
 
     var healthLinePercent: Double? {
-        guard title == "7 天", let reset = resetTime else { return nil }
-        let start = reset.addingTimeInterval(-7 * Self.dayInterval)
+        guard let reset = resetTime else { return nil }
+        let start: Date
+        let totalDays: Int
+        switch title {
+        case "7 天":
+            totalDays = 7
+            start = reset.addingTimeInterval(-7 * Self.dayInterval)
+        case "本月总额":
+            let cal = Calendar.current
+            guard let s = cal.date(byAdding: .month, value: -1, to: reset) else { return nil }
+            start = s
+            totalDays = cal.dateComponents([.day], from: s, to: reset).day ?? 30
+        default:
+            return nil
+        }
+        guard totalDays > 1 else { return nil }
         let elapsed = Date().timeIntervalSince(start)
         guard elapsed > 0 else { return nil }
-        // 当前是第几天（1 起）：第 1 天显示当日目标 1/7，第 7 天封顶第 6 天（85.71%）
-        let day = min(Int(elapsed / Self.dayInterval) + 1, 6)
-        return Double(day) / 7.0 * 100.0
+        // 当前是第几天（1 起），最后一天封顶 totalDays − 1（不画到 100%）
+        let day = min(Int(elapsed / Self.dayInterval) + 1, totalDays - 1)
+        return Double(day) / Double(totalDays) * 100.0
     }
 }

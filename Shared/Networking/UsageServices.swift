@@ -66,11 +66,12 @@ enum UsageService {
         )
     }
 
-    // MARK: - Kimi Code（5 小时 / 7 天 / 月度总额）
+    // MARK: - Kimi Code（5 小时 / 月度总额）
 
-    /// GET /usages —— limits 中 duration=300 的为 5 小时窗口；顶层 usage 为 7 天窗口（老套餐）。
-    /// 新套餐无 7 天窗口，改为返回 usages.limit_month_total / limit_month_code（月度总额 + 月度 Coding，
-    /// 免 Cookie）。月度总额仍可通过网页 billing 接口（kimi-auth Cookie，可选）拿到绝对数值版本。
+    /// GET /usages —— limits 中 duration=300 的为 5 小时窗口；
+    /// 月度额度取 usages.limit_month_total（免 Cookie，used_ratio 0..1）。
+    /// Kimi 已不再提供 7 天窗口：顶层 usage 字段仍会返回但 remaining 恒为 100（显示 0%），已忽略。
+    /// 月度总额仍可通过网页 billing 接口（kimi-auth Cookie，可选）拿到绝对数值版本。
     private static func fetchKimi(_ config: ProviderConfig) async throws -> ProviderUsage {
         guard let url = config.apiURL(path: "/usages") else {
             throw APIClient.APIError.invalidURL
@@ -87,11 +88,7 @@ enum UsageService {
                 windows.append(window)
             }
         }
-        // 7 天窗口（老套餐）：顶层 usage
-        if let window = makeWindow("7 天", detail: json["usage"]) {
-            windows.append(window)
-        }
-        // 月度窗口（新套餐，免 Cookie）：usages.limit_month_total（与 limit_month_code 数据基本重合，只显示总额即可）
+        // 月度窗口（免 Cookie）：usages.limit_month_total（与 limit_month_code 数据基本重合，只显示总额即可）
         // 若用户配置了 Cookie，用网页接口的绝对数值版覆盖「本月总额」（信息更详细）。
         let monthlyCookieWindow: UsageWindow? = config.hasExtraToken
             ? await fetchKimiMonthly(cookie: config.extraToken)
