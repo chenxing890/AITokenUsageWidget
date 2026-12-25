@@ -151,7 +151,7 @@ struct ProviderCardView: View {
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 1)
                 if window.title == "本月总额", let health = window.healthLinePercent {
-                    Text("\(Int(health.rounded()))%")
+                    Text("(\(Int(health.rounded()))%)")
                         .monospacedDigit()
                         .foregroundStyle(.green)
                 }
@@ -220,7 +220,7 @@ struct ProviderCardView: View {
                         .foregroundStyle(.tertiary)
                 }
                 if window.title == "本月总额", let health = window.healthLinePercent {
-                    Text("\(Int(health.rounded()))%")
+                    Text("(\(Int(health.rounded()))%)")
                         .font(.caption2)
                         .monospacedDigit()
                         .foregroundStyle(.green)
